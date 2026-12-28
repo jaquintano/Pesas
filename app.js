@@ -391,7 +391,7 @@ function terminar(completa) {
   clearInterval(E.reloj);
   const hechos = [...E.hechos].sort((a, b) => a - b), minutos = Math.max(1, Math.round((Date.now() - E.inicio) / 60000));
   if (hechos.length) {
-    historial.unshift({ fecha: Date.now(), objetivo: cfg.objetivo, minutos, completa, ejercicios: hechos.map(i => ({ id: sesion[i].id, kg: pesoPara(ej(sesion[i].id), cfg) })) });
+    historial.unshift({ fecha: Date.now(), objetivo: cfg.objetivo, minutos, completa, ejercicios: hechos.map(i => ({ id: sesion[i].id, bloque: sesion[i].bloque, kg: pesoPara(ej(sesion[i].id), cfg) })) });
     historial = historial.slice(0, 200); guardar('historial', historial);
   }
   E = null;

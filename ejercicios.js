@@ -3,6 +3,7 @@
 // f: carpeta de la foto · fr: fotogramas que se alternan · lado: se cambia de lado a mitad
 // kg: peso inicial, max: tope sugerido · flex: redondea la espalda
 // tambien: otro bloque en el que puede salir
+// favorito: pedido por el usuario; al empezar salen al menos dos en cada sesión
 // consultar: desactivado hasta que el usuario lo permita en "Mi espalda"
 const FOTOS = 'fotos/'; // Origen: github.com/yuhonas/free-exercise-db (derechos de las fotos sin aclarar: solo uso personal)
 
@@ -29,7 +30,7 @@ const EJERCICIOS = [
     t: ['Sube la cadera y quédate arriba', 'Despega un pie, apóyalo y cambia', 'La cadera no se cae ni se gira'] },
   { id: 'gato', n: 'Gato-vaca suave', b: 'inicio', g: 'movilidad', m: ['esterilla'], f: 'Cat_Stretch',
     t: ['Recorrido corto, sin llegar al límite', 'Muévete al ritmo de la respiración', 'Menos recorrido que en la foto'] },
-  { id: 'perro-pajaro', n: 'Perro-pájaro', b: 'inicio', g: 'activar', m: ['esterilla'], f: 'Rear_Leg_Raises', nota: 'Añade el brazo contrario',
+  { id: 'perro-pajaro', favorito: true, n: 'Perro-pájaro', b: 'inicio', g: 'activar', m: ['esterilla'], f: 'Rear_Leg_Raises', nota: 'Añade el brazo contrario',
     t: ['Estira una pierna y el brazo contrario', 'Aguanta 3 segundos y alterna', 'La cadera no se gira ni se hunde'] },
   { id: 'dead-bug', n: 'Dead bug', b: 'inicio', g: 'activar', m: ['esterilla'], f: 'Dead_Bug', nota: 'Sin barra: brazos hacia el techo',
     t: ['Alarga una pierna y vuelve; alterna', 'La zona lumbar no se despega del suelo', 'Si se despega, baja menos la pierna'] },
@@ -39,7 +40,7 @@ const EJERCICIOS = [
     t: ['Boca arriba, brazos en cruz, rodillas juntas', 'Llévalas despacio a un lado y al otro', 'Recorrido corto, hombros en el suelo'] },
   { id: 'rotacion-suelo', n: 'Rotación de espalda en el suelo', b: 'inicio', tambien: 'final', g: 'movilidad', m: ['esterilla'], f: 'Knee_Across_The_Body', lado: true,
     t: ['Cruza una rodilla hacia el lado contrario', 'El hombro no se despega del suelo', 'Acompaña con la mano, sin empujar'] },
-  { id: 'piramidal', n: 'Estiramiento del piramidal', b: 'inicio', tambien: 'final', g: 'movilidad', m: ['esterilla'], f: 'Ankle_On_The_Knee', lado: true,
+  { id: 'piramidal', favorito: true, n: 'Estiramiento del piramidal', b: 'inicio', tambien: 'final', g: 'movilidad', m: ['esterilla'], f: 'Ankle_On_The_Knee', lado: true,
     t: ['Tobillo sobre la rodilla contraria', 'Acerca el muslo hasta notar el glúteo', 'Si baja dolor u hormigueo por la pierna, para'] },
   { id: 'costado', n: 'Estirar el costado', b: 'inicio', tambien: 'final', g: 'movilidad', m: ['esterilla'], f: 'Side-Lying_Floor_Stretch', lado: true,
     t: ['Túmbate de lado, rodilla de abajo doblada', 'Alarga el brazo de arriba por encima de la cabeza', 'Respira hacia las costillas'] },
@@ -47,9 +48,9 @@ const EJERCICIOS = [
     t: ['Abraza las dos rodillas', 'Acércalas despacio, sin tirones', 'Respira y relaja la zona lumbar'] },
   { id: 'pierna-cruzada', n: 'Rotación con la pierna larga', b: 'inicio', g: 'movilidad', m: ['esterilla'], f: 'Windmills', lado: true, consultar: 'Rotación amplia que tira también del nervio ciático',
     t: ['Boca arriba, brazos en cruz', 'Cruza una pierna despacio hacia el otro lado', 'Llega solo hasta donde sea cómodo'] },
-  { id: 'cobra', n: 'Cobra suave', b: 'inicio', g: 'movilidad', m: ['esterilla'], f: 'Lower_Back_Curl', nota: 'Apóyate en los antebrazos', consultar: 'Arquea la zona lumbar',
-    t: ['Boca abajo, codos bajo los hombros', 'Sube el pecho empujando con los brazos', 'La cadera sigue en el suelo'] },
-  { id: 'nadador', n: 'Nadador', b: 'inicio', g: 'activar', m: ['esterilla'], f: 'Superman', nota: 'Alterna brazo y pierna, sin subir tanto', consultar: 'Arquea la zona lumbar',
+  { id: 'cobra', favorito: true, n: 'Cobra suave', b: 'inicio', g: 'movilidad', m: ['esterilla'], f: 'Lower_Back_Curl', nota: 'Apóyate en los antebrazos',
+    t: ['Boca abajo, codos bajo los hombros', 'Sube el pecho con los brazos, cadera en el suelo', 'Si el dolor baja por la pierna, para'] },
+  { id: 'nadador', favorito: true, n: 'Nadador', b: 'inicio', g: 'activar', m: ['esterilla'], f: 'Superman', nota: 'Alterna brazo y pierna, sin subir tanto',
     t: ['Boca abajo, brazos estirados', 'Sube un poco un brazo y la pierna contraria', 'Abdomen firme y cuello largo'] },
 
   // Pecho y empuje

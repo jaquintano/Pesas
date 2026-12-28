@@ -42,9 +42,9 @@ function costeEjercicio(nivel) {
 function generarSesion({ minutos, objetivo, nivel }, cfg, historial = [], azar = Math.random) {
   const niv = tiemposDe(nivel, cfg), obj = OBJETIVOS[objetivo], pool = disponibles(cfg);
   // Primero lo que hace más tiempo que no se hace; el azar deshace empates.
-  const recientes = historial.slice(0, 4).map(s => s.ejercicios.map(x => x.id));
-  const antiguedad = id => { const i = recientes.findIndex(l => l.includes(id)); return i < 0 ? 99 : i; };
-  const porAntiguedad = lista => lista.map(e => ({ e, k: antiguedad(e.id) + azar() })).sort((a, b) => b.k - a.k).map(x => x.e);
+  const recientes = historial.slice(0, 4).map(s => s.ejercicios);
+  const antiguedad = (id, bloque) => { const i = recientes.findIndex(l => l.some(x => x.id === id && (!bloque || !x.bloque || x.bloque === bloque))); return i < 0 ? 99 : i; };
+  const porAntiguedad = (lista, bloque) => lista.map(e => ({ e, k: antiguedad(e.id, bloque) + azar() })).sort((a, b) => b.k - a.k).map(x => x.e);
 
   // Elige "tope" ejercicios: los fijos, "cupo" de los preferidos y el resto de los demás.
   const elegir = (lista, tope, fijo, prefiere, cupo) => {
@@ -54,7 +54,10 @@ function generarSesion({ minutos, objetivo, nivel }, cfg, historial = [], azar =
     return [...base, ...resto.slice(0, Math.max(0, tope - base.length))].sort((a, b) => EJERCICIOS.indexOf(a) - EJERCICIOS.indexOf(b));
   };
   const pilates = (lista, bloque) => lista.map(e => ({ id: e.id, bloque, series: 1, trabajo: niv.pilates, descanso: 0, prep: niv.cambio }));
-  const inicio = pilates(elegir(pool.filter(e => e.b === 'inicio'), 6, e => e.id === 'respiracion', e => e.g === 'activar', 2), 'inicio');
+  // Uno de cada tipo sale siempre de los favoritos, por turnos; el resto varía.
+  const suelo = pool.filter(e => e.b === 'inicio');
+  const turno = ['activar', 'movilidad'].map(g => porAntiguedad(suelo.filter(e => e.favorito && e.g === g), 'inicio')[0]?.id);
+  const inicio = pilates(elegir(suelo, 6, e => e.id === 'respiracion' || turno.includes(e.id), e => e.g === 'activar', 1), 'inicio');
   const conRulo = e => e.m.includes('rulo'), topeFinal = minutos <= 20 ? 4 : 6;
   const paraFinal = elegir(pool.filter(e => enBloque(e, 'final') && !inicio.some(b => b.id === e.id)), topeFinal, e => e.id === 'rulo-respirar', conRulo, topeFinal === 4 ? 2 : 3);
   const final = pilates([...paraFinal.filter(conRulo), ...paraFinal.filter(e => !conRulo(e))], 'final');
