@@ -2,7 +2,7 @@
 // Si falta alguno (por ejemplo, tras cambiar un texto), lo lee la voz del móvil.
 const KILOS = { 3: 'Tres kilos.', 5: 'Cinco kilos.', 7.5: 'Siete kilos y medio.', 10: 'Diez kilos.', 12.5: 'Doce kilos y medio.' };
 const MENSAJES = {
-  empezamos: '¡Empezamos!', siguiente: 'Siguiente ejercicio.', vamos: '¡Vamos!', descansa: 'Descansa.', depie: 'Ponte de pie y camina un poco.',
+  empezamos: '¡Empezamos!', siguiente: 'Siguiente ejercicio.', vamos: '¡Vamos!', descansa: 'Descansa.',
   lado: 'Cambia de lado.', suave: 'Ritmo suave.', alegre: 'Ritmo alegre.', fin: 'Sesión terminada. ¡Buen trabajo!',
 };
 const audioDe = texto => 'voz/' + texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.wav';

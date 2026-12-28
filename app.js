@@ -36,7 +36,7 @@ const TIEMPOS_AJUSTE = [
 ];
 let vista = 'inicio', sesion = null, prueba = null;
 const casilla = (k, n, detalle) => `<li><label><input type="checkbox" data-ajuste="${k}" ${cfg[k] ? 'checked' : ''}><span>${n}${detalle ? `<br><span class="nota">${detalle}</span>` : ''}</span></label></li>`;
-const miniatura = e => e.f ? `<img src="${FOTOS}${e.f}-${(e.fr || [0, 1]).at(-1)}.jpg" alt="">` : '<span class="sinfoto"></span>';
+const miniatura = e => e.v ? `<img src="${VIDEOS}${e.v}.jpg" alt="">` : e.f ? `<img src="${FOTOS}${e.f}-${(e.fr || [0, 1]).at(-1)}.jpg" alt="">` : '<span class="sinfoto"></span>';
 const opciones = (campo, pares) => `<div class="opciones">${pares.map(([v, n]) =>
   `<button data-campo="${campo}" data-valor="${v}" aria-pressed="${String(cfg[campo]) === String(v)}">${n}</button>`).join('')}</div>`;
 
@@ -75,7 +75,7 @@ const VISTAS = {
       const e = ej(b.id);
       if (b.bloque !== previo) { html += `${previo ? '</ul>' : ''}<h2>${nombres[b.bloque]}</h2><ul class="lista">`; previo = b.bloque; }
       const kg = pesoPara(e, cfg);
-      const det = b.bloque === 'cardio' && b.series > 1 ? `${b.series} tramos de ${reloj(b.trabajo)} min, con pausas de pie de ${b.descanso} s${b.ritmos ? ' y cambios de ritmo' : ''}` : b.bloque === 'principal' ? `${b.series} series de ${b.trabajo} s${kg ? ', ' + kgTxt(kg) : ''}` : b.trabajo >= 60 ? `${b.trabajo / 60} min${b.intervalos ? ', con cambios de ritmo' : ''}` : `${b.trabajo} s`;
+      const det = b.bloque === 'principal' ? `${b.series} series de ${b.trabajo} s${kg ? ', ' + kgTxt(kg) : ''}` : b.trabajo >= 60 ? `${b.trabajo / 60} min${b.intervalos ? ', con cambios de ritmo' : ''}` : `${b.trabajo} s`;
       html += `<li>${miniatura(e)}<div class="txt">${e.n}<div class="nota">${det}</div></div><button data-cambiar="${i}" aria-label="Cambiar ${e.n}">Cambiar</button></li>`;
     });
     return html + '</ul>';
@@ -309,32 +309,42 @@ function entrar(i) {
   const p = E.pasos[i], b = sesion[p.b], e = ej(b.id), kg = pesoPara(e, cfg);
   E.queda = p.dur * 1000; E.fin = Date.now() + E.queda;
   if (p.tipo === 'prep') decir(i ? MENSAJES.siguiente : MENSAJES.empezamos, conPunto(e.n), kg && KILOS[kg], e.nota && conPunto(e.nota));
-  else if (p.tipo === 'descanso') decir(MENSAJES.descansa, b.bloque === 'cardio' && MENSAJES.depie);
+  else if (p.tipo === 'descanso') decir(MENSAJES.descansa);
   else decir(p.ritmo ? conPunto(p.ritmo) : MENSAJES.vamos);
   if (p.tipo === 'trabajo') { E.plan = planVoz(p, b, e, E.conFrase); E.conFrase = E.plan.frases.length > 0; } else E.plan = null;
   musicaDelPaso();
   pintar();
 }
 
+// Vídeo del cardio: sin sonido, en bucle y empezando cada vez por un sitio distinto.
+function paisaje(nombre) {
+  const v = Object.assign(document.createElement('video'), { src: `${VIDEOS}${nombre}.mp4`, poster: `${VIDEOS}${nombre}.jpg`, muted: true, loop: true, playsInline: true, preload: 'auto' });
+  v.addEventListener('loadedmetadata', () => { v.currentTime = Math.random() * v.duration; }, { once: true });
+  return v;
+}
+
 function pintar() {
   const p = E.pasos[E.i], b = sesion[p.b], e = ej(b.id), kg = pesoPara(e, cfg);
   $('entreno').className = p.tipo === 'trabajo' ? '' : 'descanso';
   $('e-bloque').textContent = `Ejercicio ${p.b + 1} de ${sesion.length}`;
-  $('e-fase').textContent = p.tipo === 'prep' ? 'Prepárate' : p.tipo === 'descanso' ? (b.bloque === 'cardio' ? 'Descansa de pie' : 'Descanso') : p.ritmo ?? (e.lado ? (E.mitad ? 'Segundo lado' : 'Primer lado') : 'Trabajo');
+  $('e-fase').textContent = p.tipo === 'prep' ? 'Prepárate' : p.tipo === 'descanso' ? 'Descanso' : p.ritmo ?? (e.lado ? (E.mitad ? 'Segundo lado' : 'Primer lado') : 'Trabajo');
   $('e-nombre').textContent = e.n;
-  $('e-serie').textContent = b.series > 1 ? `${b.bloque === 'cardio' ? 'Tramo' : 'Serie'} ${p.serie} de ${b.series}` : '';
+  $('e-serie').textContent = b.series > 1 ? `Serie ${p.serie} de ${b.series}` : '';
   $('e-peso').hidden = !kg; if (kg) $('e-kg').textContent = kgTxt(kg);
   $('e-trucos').replaceChildren(...e.t.map(t => Object.assign(document.createElement('li'), { textContent: t })));
   if (E.foto !== e.id) {
     E.foto = e.id;
     const imgs = e.f ? (e.fr || [0, 1]).map(n => Object.assign(new Image(), { src: `${FOTOS}${e.f}-${n}.jpg`, alt: '' })) : [];
     const nota = document.createElement('span');
-    nota.textContent = e.f ? e.nota ?? '' : e.t[0]; if (!e.f) nota.className = 'solo';
+    const conImagen = e.f || e.v;
+    nota.textContent = conImagen ? e.nota ?? '' : e.t[0]; if (!conImagen) nota.className = 'solo';
     const marco = Object.assign(document.createElement('div'), { className: 'marco' });
-    marco.append(...imgs);
-    $('e-foto').replaceChildren(...(e.f ? [marco] : []), ...(nota.textContent ? [nota] : []));
+    marco.append(...(e.v ? [paisaje(e.v)] : imgs));
+    $('e-foto').replaceChildren(...(conImagen ? [marco] : []), ...(nota.textContent ? [nota] : []));
   }
   $('e-foto').classList.toggle('parada', !E.corre);
+  const video = $('e-foto').querySelector('video');
+  if (video) E.corre ? video.play().catch(() => {}) : video.pause();
   $('c-musica').textContent = cfg.musica ? 'Quitar música' : 'Poner música';
   $('c-pausa').textContent = E.corre ? 'Pausa' : 'Seguir';
   tiempo();
@@ -402,6 +412,7 @@ function terminar(completa) {
   E = null;
   bloqueo?.release?.().catch(() => {}); bloqueo = null;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  $('e-foto').replaceChildren(); // suelta el vídeo
   $('entreno').hidden = true; $('vista').hidden = $('menu').hidden = false;
   if (completa) decir(MENSAJES.fin); else Voz.callar();
   ir(completa ? 'fin' : 'inicio');

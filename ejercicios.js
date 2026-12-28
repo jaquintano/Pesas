@@ -1,11 +1,12 @@
 // Catálogo de ejercicios.
 // b: bloque (inicio, principal, cardio, final) · g: grupo muscular · m: material necesario
-// f: carpeta de la foto · fr: fotogramas que se alternan · lado: se cambia de lado a mitad
+// v: vídeo de paisaje, en vez de foto · f: carpeta de la foto · fr: fotogramas que se alternan · lado: se cambia de lado a mitad
 // kg: peso inicial, max: tope sugerido · flex: redondea la espalda
 // tambien: otro bloque en el que puede salir
 // favorito: pedido por el usuario; al empezar salen al menos dos en cada sesión
 // consultar: desactivado hasta que el usuario lo permita en "Mi espalda"
 const FOTOS = 'fotos/'; // Origen: github.com/yuhonas/free-exercise-db (derechos de las fotos sin aclarar: solo uso personal)
+const VIDEOS = 'videos/'; // De Pexels, montados y sin sonido. Cada .mp4 tiene un .jpg con su imagen fija
 
 const MATERIAL = [
   { id: 'esterilla', n: 'Esterilla', de: true },
@@ -118,9 +119,9 @@ const EJERCICIOS = [
     t: ['Codo pegado al costado', 'Gira el antebrazo hacia fuera', 'Tensión suave'] },
 
   // Cardio
-  { id: 'eliptica', n: 'Elíptica', b: 'cardio', g: 'cardio', m: ['eliptica'], f: 'Elliptical_Trainer',
+  { id: 'eliptica', n: 'Elíptica', b: 'cardio', g: 'cardio', m: ['eliptica'], v: 'montana',
     t: ['Tronco erguido, hombros sueltos', 'Pies apoyados todo el tiempo', 'Empuja también con los brazos'] },
-  { id: 'remo-maquina', n: 'Máquina de remo', b: 'cardio', g: 'cardio', m: ['remo'], f: 'Rowing_Stationary',
+  { id: 'remo-maquina', n: 'Máquina de remo', b: 'cardio', g: 'cardio', m: ['remo'], v: 'rio',
     t: ['Empuja primero con las piernas', 'Inclínate desde la cadera, sin redondear la espalda', 'Resistencia baja'] },
 
   // Pilates y estiramientos para terminar, sobre todo con el rulo
