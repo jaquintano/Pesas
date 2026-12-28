@@ -38,30 +38,39 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--trabajo); 
 .arriba { display: flex; justify-content: space-between; color: var(--suave); font-size: max(14px, 3.6vh); }
 .barra { height: max(4px, 1.2vh); background: var(--linea); border-radius: 9px; overflow: hidden; }
 .barra i { display: block; height: 100%; background: var(--trabajo); width: 0; }
-.centro { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 3vw; min-height: 0; align-items: center; }
-.foto { position: relative; height: 100%; min-height: 0; border-radius: 10px; overflow: hidden; background: var(--panel); }
-.foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.centro { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 3vw; overflow: hidden; min-height: 0; align-items: center; }
+.datos { --e: 1; min-width: 0; } /* --e: escala que app.js reduce si el texto no cabe */
+.foto { display: flex; flex-direction: column; height: 100%; min-height: 0; border-radius: 10px; overflow: hidden; background: var(--panel); }
+.marco { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--panel); }
 .foto img + img { animation: alterna 3.2s steps(1) infinite; }
 .foto.parada img { animation-play-state: paused; }
 @keyframes alterna { 0% { opacity: 0; } 50% { opacity: 1; } }
-.foto span { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.2vh 2vh; background: #101614e0; font-size: max(13px, 3.4vh); }
-.foto .solo { position: static; display: grid; place-items: center; height: 100%; text-align: center; font-size: max(18px, 6vh); background: none; padding: 4vh; }
-#e-fase { color: var(--fase); font-weight: 700; font-size: max(16px, 5vh); line-height: 1.1; }
-#e-tiempo { color: var(--fase); font: 700 min(30vh, 15vw)/.95 "Roboto Condensed", "sans-serif-condensed", "Bahnschrift", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-#e-nombre { font-size: max(19px, 6.4vh); line-height: 1.1; margin-top: 1vh; }
-#e-serie { color: var(--suave); font-size: max(14px, 4vh); }
+.foto span { flex: none; padding: 0.8vh 2vh; text-align: center; color: var(--descanso); font-size: max(13px, 3.4vh); }
+.foto .solo { color: var(--texto); display: grid; place-items: center; height: 100%; text-align: center; font-size: max(18px, 6vh); background: none; padding: 4vh; }
+#e-fase { color: var(--fase); font-weight: 700; font-size: calc(var(--e) * max(16px, 5vh)); line-height: 1.1; }
+#e-tiempo { color: var(--fase); font: 700 calc(var(--e) * min(30vh, 15vw))/.95 "Roboto Condensed", "sans-serif-condensed", "Bahnschrift", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#e-nombre { font-size: calc(var(--e) * max(19px, 6.4vh)); line-height: 1.1; margin-top: 1vh; }
+#e-serie { color: var(--suave); font-size: calc(var(--e) * max(14px, 4vh)); }
 .paso { display: flex; align-items: center; gap: 12px; margin-top: 1vh; }
 .paso button { padding: 0; width: 46px; min-height: 40px; font-size: 24px; }
 .paso b { font-size: max(18px, 5.4vh); min-width: 4.2em; text-align: center; }
-#e-trucos { padding-left: 1.1em; font-size: max(13px, 3.5vh); line-height: 1.3; margin-top: 1vh; }
+#e-trucos { padding-left: 1.1em; font-size: max(12px, calc(var(--e) * max(13px, 3.5vh))); line-height: 1.3; margin-top: 1vh; }
 .mandos { display: flex; gap: 10px; }
 .mandos span { flex: 1; }
 .mandos button { font-size: 15px; min-height: 44px; padding: 6px 14px; }
 @media (orientation: portrait) {
   .centro { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 1.5vh; }
-  .arriba, #e-serie { font-size: 15px; } #e-fase { font-size: 18px; } #e-nombre { font-size: 23px; } #e-trucos { font-size: 15px; } .paso b { font-size: 20px; } .foto span { font-size: 14px; }
-  #e-tiempo { font-size: min(16vh, 30vw); }
+  .arriba, #e-serie { font-size: 15px; } #e-fase { font-size: 18px; } #e-nombre { font-size: calc(var(--e) * 23px); } #e-trucos { font-size: max(12px, calc(var(--e) * 15px)); } .paso b { font-size: 20px; } .foto span { font-size: 14px; }
+  #e-tiempo { font-size: calc(var(--e) * min(16vh, 30vw)); }
   .mandos { flex-wrap: wrap; } .mandos span { display: none; } .mandos button { flex: 1 1 30%; padding: 6px; }
+}
+/* Móviles bajos en horizontal: serie y peso en la misma línea y botones más finos */
+@media (orientation: landscape) and (max-height: 420px) {
+  .datos { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; }
+  .datos > * { flex: 1 1 100%; } .datos > #e-serie, .datos > .paso { flex: 0 1 auto; }
+  .datos .paso { gap: 6px; } .datos .paso button { width: 42px; min-height: 36px; }
+  .mandos button { min-height: 40px; font-size: 14px; padding: 4px 12px; }
 }
 dialog { background: var(--panel); color: var(--texto); border: 1px solid var(--linea); border-radius: 14px; max-width: 500px; width: calc(100% - 36px); padding: 22px; }
 dialog::backdrop { background: #000a; }

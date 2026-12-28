@@ -308,13 +308,28 @@ function pintar() {
     const imgs = e.f ? (e.fr || [0, 1]).map(n => Object.assign(new Image(), { src: `${FOTOS}${e.f}-${n}.jpg`, alt: '' })) : [];
     const nota = document.createElement('span');
     nota.textContent = e.f ? e.nota ?? '' : e.t[0]; if (!e.f) nota.className = 'solo';
-    $('e-foto').replaceChildren(...imgs, ...(nota.textContent ? [nota] : []));
+    const marco = Object.assign(document.createElement('div'), { className: 'marco' });
+    marco.append(...imgs);
+    $('e-foto').replaceChildren(...(e.f ? [marco] : []), ...(nota.textContent ? [nota] : []));
   }
   $('e-foto').classList.toggle('parada', !E.corre);
   $('c-musica').textContent = cfg.musica ? 'Quitar música' : 'Poner música';
   $('c-pausa').textContent = E.corre ? 'Pausa' : 'Seguir';
   tiempo();
+  encajar();
 }
+
+// Reduce el texto lo justo para que nunca llegue a los botones ni aplaste la foto.
+function encajar() {
+  const d = document.querySelector('.datos'), c = document.querySelector('.centro'), trucos = [...$('e-trucos').children];
+  const tope = c.clientHeight * (innerHeight > innerWidth ? 0.62 : 1);
+  trucos.forEach(t => { t.hidden = false; });
+  let e = 1;
+  d.style.setProperty('--e', e);
+  while (d.offsetHeight > tope && e > 0.6) d.style.setProperty('--e', e = +(e - 0.05).toFixed(2));
+  while (d.offsetHeight > tope && trucos.length > 1) trucos.pop().hidden = true;
+}
+addEventListener('resize', () => { if (E) encajar(); });
 
 function tiempo() {
   const s = Math.max(0, Math.ceil(E.queda / 1000));
