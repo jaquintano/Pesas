@@ -120,8 +120,8 @@ const EJERCICIOS = [
   // Cardio
   { id: 'eliptica', n: 'Elíptica', b: 'cardio', g: 'cardio', m: ['eliptica'], f: 'Elliptical_Trainer',
     t: ['Tronco erguido, hombros sueltos', 'Pies apoyados todo el tiempo', 'Empuja también con los brazos'] },
-  { id: 'remo-maquina', n: 'Máquina de remo', b: 'cardio', g: 'cardio', m: ['remo'], f: 'Rowing_Stationary', consultar: 'Flexiona la zona lumbar muchas veces y con carga',
-    t: ['Empuja primero con las piernas', 'Espalda larga, sin redondear', 'Resistencia baja'] },
+  { id: 'remo-maquina', n: 'Máquina de remo', b: 'cardio', g: 'cardio', m: ['remo'], f: 'Rowing_Stationary',
+    t: ['Empuja primero con las piernas', 'Inclínate desde la cadera, sin redondear la espalda', 'Resistencia baja'] },
 
   // Pilates y estiramientos para terminar, sobre todo con el rulo
   { id: 'rulo-respirar', n: 'Respirar sobre el rulo', b: 'final', g: 'estirar', m: ['rulo'], f: null,

@@ -10,6 +10,13 @@ const OBJETIVOS = {
   cardio: { n: 'Cardio', cardio: 0.7, grupos: ['pierna', 'core', 'tiron', 'empuje'] },
   espalda: { n: 'Cuidar la espalda', cardio: 0.35, grupos: ['core', 'pierna', 'tiron'] },
 };
+// El remo va por tramos con pausas de pie, para no cargar la zona lumbar, y con un tope por sesión.
+const REMO = [
+  { tramo: 120, pausa: 40 },
+  { tramo: 240, pausa: 60 },
+  { tramo: 180, pausa: 45, ritmos: true },
+];
+const REMO_MAX = 900, ELIPTICA_MIN = 300;
 const TIEMPOS = { prep: 25, pilates: 50, cambio: 10 };
 
 // Tiempos de la dificultad elegida, con los cambios hechos a mano en Ajustes.
@@ -38,6 +45,38 @@ function costeEjercicio(nivel) {
   return nivel.prep + nivel.series * nivel.trabajo + (nivel.series - 1) * nivel.descanso;
 }
 
+// Cardio de "total" segundos con una máquina. Si el remo pasa de su tope, sigue la elíptica.
+function bloquesCardio(id, total, { nivel, objetivo }, cfg, azar = Math.random) {
+  const prep = tiemposDe(nivel, cfg).prep, animado = objetivo !== 'espalda' && nivel !== 'suave';
+  const base = { bloque: 'cardio', prep };
+  if (id !== 'remo-maquina') {
+    const t = Math.floor((total - prep) / 60) * 60;
+    return [{ ...base, id, series: 1, trabajo: t, descanso: 0, intervalos: animado && t >= 480 }];
+  }
+  let t = total - prep, despues = [];
+  if (t > REMO_MAX) {
+    const otra = disponibles(cfg).find(e => e.b === 'cardio' && e.id !== id);
+    if (otra) {
+      despues = bloquesCardio(otra.id, Math.max(ELIPTICA_MIN + prep, t - REMO_MAX), { nivel, objetivo }, cfg);
+      t -= duracion(despues);
+    }
+    t = Math.min(t, REMO_MAX);
+  }
+  const { tramo, pausa, ritmos } = REMO[Math.floor(azar() * REMO.length)];
+  const series = Math.ceil((t + pausa) / (tramo + pausa));
+  const trabajo = Math.floor((t - (series - 1) * pausa) / series / 10) * 10;
+  return [{ ...base, id, series, trabajo, descanso: pausa, ritmos: !!ritmos && animado && series > 2 }, ...despues];
+}
+
+// Cambia el cardio de la sesión por el de la otra máquina, con la misma duración.
+function cambiarCardio(bloques, opciones, cfg, azar = Math.random) {
+  const cardio = bloques.filter(b => b.bloque === 'cardio'), maquinas = disponibles(cfg).filter(e => e.b === 'cardio');
+  const otra = maquinas.find(e => e.id !== cardio[0].id);
+  if (!otra) return null;
+  const i = bloques.indexOf(cardio[0]);
+  return [...bloques.slice(0, i), ...bloquesCardio(otra.id, duracion(cardio), opciones, cfg, azar), ...bloques.slice(i + cardio.length)];
+}
+
 // Lista de bloques: { id, bloque, series, trabajo, descanso, prep, intervalos }
 function generarSesion({ minutos, objetivo, nivel }, cfg, historial = [], azar = Math.random) {
   const niv = tiemposDe(nivel, cfg), obj = OBJETIVOS[objetivo], pool = disponibles(cfg);
@@ -63,8 +102,12 @@ function generarSesion({ minutos, objetivo, nivel }, cfg, historial = [], azar =
   const final = pilates([...paraFinal.filter(conRulo), ...paraFinal.filter(e => !conRulo(e))], 'final');
   let resto = minutos * 60 - duracion(inicio) - duracion(final);
 
-  const maquina = pool.filter(e => e.b === 'cardio')[0];
+  // Las máquinas se alternan: toca la que lleva más sesiones sin usarse. Para cuidar la espalda, sin remo.
+  const maquinas = pool.filter(e => e.b === 'cardio' && !(objetivo === 'espalda' && e.id === 'remo-maquina'));
+  const usadas = maquinas.map(e => antiguedad(e.id));
+  const maquina = usadas.every(k => k === 99) ? maquinas[Math.floor(azar() * maquinas.length)] : maquinas[usadas.indexOf(Math.max(...usadas))];
   let tCardio = maquina ? Math.round(resto * obj.cardio / 60) * 60 : 0;
+  if (maquinas.length === 1 && maquina.id === 'remo-maquina') tCardio = Math.min(tCardio, REMO_MAX + niv.prep);
   if (tCardio < 180) tCardio = 0;
 
   const colas = {};
@@ -79,11 +122,7 @@ function generarSesion({ minutos, objetivo, nivel }, cfg, historial = [], azar =
     if (e) principal.push({ id: e.id, bloque: 'principal', series: niv.series, trabajo: niv.trabajo, descanso: niv.descanso, prep: niv.prep });
   }
   resto -= duracion(principal);
-  const cardio = [];
-  if (maquina && resto >= 180) {
-    const t = Math.floor((resto - niv.prep) / 60) * 60;
-    cardio.push({ id: maquina.id, bloque: 'cardio', series: 1, trabajo: t, descanso: 0, prep: niv.prep, intervalos: objetivo !== 'espalda' && nivel !== 'suave' && t >= 480 });
-  }
+  const cardio = maquina && resto >= 180 ? bloquesCardio(maquina.id, resto, { nivel, objetivo }, cfg, azar) : [];
   return [...inicio, ...cardio, ...principal, ...final];
 }
 
@@ -101,7 +140,10 @@ function pasosDe(bloques) {
       return;
     }
     for (let s = 1; s <= b.series; s++) {
-      pasos.push({ tipo: 'trabajo', b: i, dur: b.trabajo, serie: s });
+      if (b.ritmos && s > 1 && s < b.series) {
+        const suave = Math.floor(b.trabajo / 20) * 10; // cada tramo empieza suave y acaba alegre
+        pasos.push({ tipo: 'trabajo', b: i, dur: suave, serie: s, ritmo: 'Ritmo suave' }, { tipo: 'trabajo', b: i, dur: b.trabajo - suave, serie: s, ritmo: 'Ritmo alegre' });
+      } else pasos.push({ tipo: 'trabajo', b: i, dur: b.trabajo, serie: s, ...(b.ritmos && { ritmo: 'Ritmo suave' }) });
       if (s < b.series) pasos.push({ tipo: 'descanso', b: i, dur: b.descanso, serie: s + 1 });
     }
   });
@@ -120,4 +162,4 @@ function alternativa(id, bloques, cfg, azar = Math.random) {
   return lista.length ? lista[Math.floor(azar() * lista.length)] : null;
 }
 
-if (typeof module !== 'undefined') module.exports = { generarSesion, duracion, pasosDe, disponibles, pesoPara, alternativa };
+if (typeof module !== 'undefined') module.exports = { generarSesion, duracion, pasosDe, disponibles, pesoPara, alternativa, bloquesCardio, cambiarCardio };

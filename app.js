@@ -75,8 +75,8 @@ const VISTAS = {
       const e = ej(b.id);
       if (b.bloque !== previo) { html += `${previo ? '</ul>' : ''}<h2>${nombres[b.bloque]}</h2><ul class="lista">`; previo = b.bloque; }
       const kg = pesoPara(e, cfg);
-      const det = b.bloque === 'principal' ? `${b.series} series de ${b.trabajo} s${kg ? ', ' + kgTxt(kg) : ''}` : b.trabajo >= 60 ? `${b.trabajo / 60} min${b.intervalos ? ', con cambios de ritmo' : ''}` : `${b.trabajo} s`;
-      html += `<li>${miniatura(e)}<div class="txt">${e.n}<div class="nota">${det}</div></div>${b.bloque === 'cardio' ? '' : `<button data-cambiar="${i}" aria-label="Cambiar ${e.n}">Cambiar</button>`}</li>`;
+      const det = b.bloque === 'cardio' && b.series > 1 ? `${b.series} tramos de ${reloj(b.trabajo)} min, con pausas de pie de ${b.descanso} s${b.ritmos ? ' y cambios de ritmo' : ''}` : b.bloque === 'principal' ? `${b.series} series de ${b.trabajo} s${kg ? ', ' + kgTxt(kg) : ''}` : b.trabajo >= 60 ? `${b.trabajo / 60} min${b.intervalos ? ', con cambios de ritmo' : ''}` : `${b.trabajo} s`;
+      html += `<li>${miniatura(e)}<div class="txt">${e.n}<div class="nota">${det}</div></div><button data-cambiar="${i}" aria-label="Cambiar ${e.n}">Cambiar</button></li>`;
     });
     return html + '</ul>';
   },
@@ -179,6 +179,11 @@ document.addEventListener('click', ev => {
   if (d.peso) { moverPeso(d.peso, +d.dir); return ir(vista, false); }
   if (d.recuperar) { cfg.excluidos = alternar(cfg.excluidos, d.recuperar, false); guardarCfg(); return ir(vista, false); }
   if (d.cambiar) {
+    if (sesion[d.cambiar].bloque === 'cardio') {
+      const nueva = cambiarCardio(sesion, cfg, cfg);
+      if (nueva) { sesion = nueva; ir('sesion', false); } else avisar('No hay otra máquina', 'Marca la elíptica y la máquina de remo en «Material» para poder cambiar.', [['Vale']]);
+      return;
+    }
     const i = +d.cambiar, otro = alternativa(sesion[i].id, sesion, cfg);
     if (otro) { sesion[i] = { ...sesion[i], id: otro.id }; ir('sesion', false); }
     else avisar('No hay otro parecido', 'Con tu material y tus ajustes no queda otro ejercicio de este tipo.', [['Vale']]);
@@ -304,7 +309,7 @@ function entrar(i) {
   const p = E.pasos[i], b = sesion[p.b], e = ej(b.id), kg = pesoPara(e, cfg);
   E.queda = p.dur * 1000; E.fin = Date.now() + E.queda;
   if (p.tipo === 'prep') decir(i ? MENSAJES.siguiente : MENSAJES.empezamos, conPunto(e.n), kg && KILOS[kg], e.nota && conPunto(e.nota));
-  else if (p.tipo === 'descanso') decir(MENSAJES.descansa);
+  else if (p.tipo === 'descanso') decir(MENSAJES.descansa, b.bloque === 'cardio' && MENSAJES.depie);
   else decir(p.ritmo ? conPunto(p.ritmo) : MENSAJES.vamos);
   if (p.tipo === 'trabajo') { E.plan = planVoz(p, b, e, E.conFrase); E.conFrase = E.plan.frases.length > 0; } else E.plan = null;
   musicaDelPaso();
@@ -315,9 +320,9 @@ function pintar() {
   const p = E.pasos[E.i], b = sesion[p.b], e = ej(b.id), kg = pesoPara(e, cfg);
   $('entreno').className = p.tipo === 'trabajo' ? '' : 'descanso';
   $('e-bloque').textContent = `Ejercicio ${p.b + 1} de ${sesion.length}`;
-  $('e-fase').textContent = p.tipo === 'prep' ? 'Prepárate' : p.tipo === 'descanso' ? 'Descanso' : p.ritmo ?? (e.lado ? (E.mitad ? 'Segundo lado' : 'Primer lado') : 'Trabajo');
+  $('e-fase').textContent = p.tipo === 'prep' ? 'Prepárate' : p.tipo === 'descanso' ? (b.bloque === 'cardio' ? 'Descansa de pie' : 'Descanso') : p.ritmo ?? (e.lado ? (E.mitad ? 'Segundo lado' : 'Primer lado') : 'Trabajo');
   $('e-nombre').textContent = e.n;
-  $('e-serie').textContent = b.series > 1 ? `Serie ${p.serie} de ${b.series}` : '';
+  $('e-serie').textContent = b.series > 1 ? `${b.bloque === 'cardio' ? 'Tramo' : 'Serie'} ${p.serie} de ${b.series}` : '';
   $('e-peso').hidden = !kg; if (kg) $('e-kg').textContent = kgTxt(kg);
   $('e-trucos').replaceChildren(...e.t.map(t => Object.assign(document.createElement('li'), { textContent: t })));
   if (E.foto !== e.id) {
@@ -409,7 +414,8 @@ function molesta() {
     const otro = alternativa(e.id, sesion, cfg);
     cfg.excluidos = alternar(cfg.excluidos, e.id, true); guardarCfg();
     E.hechos.delete(n);
-    if (otro) sesion[n] = { ...sesion[n], id: otro.id };
+    if (otro && sesion[n].bloque === 'cardio') sesion.splice(n, 1, ...bloquesCardio(otro.id, duracion([sesion[n]]), cfg, cfg));
+    else if (otro) sesion[n] = { ...sesion[n], id: otro.id };
     else sesion.splice(n, 1);
     if (!otro) E.hechos = new Set([...E.hechos].map(i => i > n ? i - 1 : i));
     E.pasos = pasosDe(sesion); E.corre = true; audio?.resume();
