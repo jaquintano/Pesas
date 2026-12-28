@@ -1,0 +1,7 @@
+#!/bin/sh
+# Sube el número de version.js en cada commit. Se activa con: git config core.hooksPath herramientas/hooks
+set -e
+n=$(git show HEAD:version.js | sed -n 's/^const VERSION = \([0-9]*\);.*/\1/p')
+[ -n "$n" ] || { echo "No encuentro el número en version.js"; exit 1; }
+printf '// El número sube solo con cada commit (herramientas/hooks/pre-commit). Se ve en Inicio y en Ajustes.\nconst VERSION = %s;\n' "$((n + 1))" > version.js
+git add version.js

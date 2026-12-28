@@ -2,7 +2,7 @@
 
 App web instalable para entrenar en casa: propone sesiones según el material, las cronometra y se ve bien duplicada en una tele. Uso personal.
 
-Al cambiar cualquier archivo, sube el número de `version.js` para que el móvil reciba la nueva versión.
+El número de `version.js` sube solo en cada commit, y así el móvil recibe la nueva versión. En una copia nueva del repositorio hay que activarlo una vez: `git config core.hooksPath herramientas/hooks`.
 
 ## Créditos
 - Fotos: [Free Exercise DB](https://github.com/yuhonas/free-exercise-db). Sus derechos no están aclarados; no las reutilices.

@@ -1,2 +1,2 @@
-// Sube este número con cada cambio: el móvil se actualiza solo y se ve en Ajustes.
-const VERSION = 13;
+// El número sube solo con cada commit (herramientas/hooks/pre-commit). Se ve en Inicio y en Ajustes.
+const VERSION = 14;

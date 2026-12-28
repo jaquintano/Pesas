@@ -59,7 +59,7 @@ function ajustesSpotify() {
 
 const VISTAS = {
   inicio: () => `<h1>¿Qué hacemos hoy?</h1>
-    <p class="nota">Siempre empieza y termina con pilates para la espalda.</p>
+    <p class="nota">Versión ${VERSION} · Siempre empieza y termina con pilates para la espalda.</p>
     <h2>Tiempo</h2>${opciones('minutos', [20, 30, 45, 60].map(m => [m, m + ' min']))}
     <h2>Objetivo</h2>${opciones('objetivo', Object.entries(OBJETIVOS).map(([k, o]) => [k, o.n]))}
     <h2>Intensidad</h2>${opciones('nivel', Object.entries(NIVELES).map(([k, o]) => [k, o.n]))}
