@@ -1,0 +1,2 @@
+{"name":"Pesas: gimnasio en casa","short_name":"Pesas","lang":"es","start_url":"./","scope":"./","display":"standalone","orientation":"any","background_color":"#101614","theme_color":"#101614",
+"icons":[{"src":"icono.svg","sizes":"any","type":"image/svg+xml","purpose":"any"},{"src":"icono.svg","sizes":"any","type":"image/svg+xml","purpose":"maskable"}]}
