@@ -444,9 +444,11 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   const sw = navigator.serviceWorker;
   let habia = !!sw.controller;
   sw.addEventListener('controllerchange', () => { if (habia) { hayNueva = true; if (!E && vista === 'inicio') location.reload(); } habia = true; });
+  sw.addEventListener('message', ({ data }) => {
+    if (data?.faltaban && !data.fallos) anunciar('Todo guardado: ya puedes usar Pesas sin conexión.');
+    else if (data?.fallos) anunciar('Faltan fotos o voces por guardar. Abre Pesas otra vez con buena conexión.');
+  });
   sw.register('sw.js', { updateViaCache: 'none' }).then(r => {
-    const nuevo = r.installing;
-    if (!r.active && nuevo) nuevo.addEventListener('statechange', () => { if (nuevo.state === 'activated') anunciar('Todo guardado: ya puedes usar Pesas sin conexión.'); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !E) r.update().catch(() => {}); });
     sw.ready.then(l => l.active.postMessage('completar'));
   }).catch(() => {});
