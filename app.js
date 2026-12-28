@@ -102,7 +102,8 @@ const VISTAS = {
     <h2>Música</h2><ul class="lista">${casilla('musica', 'Música de fondo', 'Con ritmo en fuerza y cardio, suave en el pilates')}
       ${cfg.fuente === 'spotify' ? '' : `<li><div class="txt">Volumen</div><div class="paso"><button data-volumen="-10" aria-label="Bajar volumen">−</button><b>${cfg.volumen} %</b><button data-volumen="10" aria-label="Subir volumen">+</button></div></li>`}</ul>
     <div style="height:14px"></div>${opciones('fuente', [['app', 'Música de la app'], ['spotify', 'Spotify']])}
-    ${cfg.fuente === 'spotify' ? ajustesSpotify() : `<div class="opciones" style="margin-top:14px"><button data-probar="fuerte" aria-pressed="${prueba === 'fuerte'}">${prueba === 'fuerte' ? 'Parar' : 'Escuchar la de entrenar'}</button><button data-probar="calma" aria-pressed="${prueba === 'calma'}">${prueba === 'calma' ? 'Parar' : 'Escuchar la de pilates'}</button></div>`}`;
+    ${cfg.fuente === 'spotify' ? ajustesSpotify() : `<div class="opciones" style="margin-top:14px"><button data-probar="fuerte" aria-pressed="${prueba === 'fuerte'}">${prueba === 'fuerte' ? 'Parar' : 'Escuchar la de entrenar'}</button><button data-probar="calma" aria-pressed="${prueba === 'calma'}">${prueba === 'calma' ? 'Parar' : 'Escuchar la de pilates'}</button></div>`}
+    <p class="nota" style="margin-top:26px">Versión ${VERSION}</p>`;
   },
 
   espalda: () => {
@@ -124,7 +125,9 @@ const VISTAS = {
   },
 };
 
+let hayNueva = false;
 function ir(v, arriba = true) {
+  if (hayNueva && v === 'inicio') return location.reload();
   if (prueba && v !== 'ajustes') { prueba = null; Musica.callar(); }
   vista = v;
   $('vista').innerHTML = VISTAS[v]();
@@ -422,9 +425,15 @@ document.addEventListener('keydown', ev => {
 ir('inicio');
 Spotify.volver().then(si => { if (si) { cfg.fuente = 'spotify'; guardarCfg(); anunciar('Spotify conectado. Elige tus listas.'); ir('ajustes'); } })
   .catch(e => { anunciar((FALLOS[e.tipo] ?? 'No se pudo conectar con Spotify') + '.'); ir('ajustes'); });
-// Avisa la primera vez que todo queda guardado en el móvil.
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').then(r => {
-  const nuevo = r.installing;
-  if (!r.active && nuevo) nuevo.addEventListener('statechange', () => { if (nuevo.state === 'activated') anunciar('Todo guardado: ya puedes usar Pesas sin conexión.'); });
-  navigator.serviceWorker.ready.then(l => l.active.postMessage('completar'));
-}).catch(() => {});
+// Guarda la app en el móvil y la mantiene al día sin interrumpir un entrenamiento.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const sw = navigator.serviceWorker;
+  let habia = !!sw.controller;
+  sw.addEventListener('controllerchange', () => { if (habia) { hayNueva = true; if (!E && vista === 'inicio') location.reload(); } habia = true; });
+  sw.register('sw.js', { updateViaCache: 'none' }).then(r => {
+    const nuevo = r.installing;
+    if (!r.active && nuevo) nuevo.addEventListener('statechange', () => { if (nuevo.state === 'activated') anunciar('Todo guardado: ya puedes usar Pesas sin conexión.'); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !E) r.update().catch(() => {}); });
+    sw.ready.then(l => l.active.postMessage('completar'));
+  }).catch(() => {});
+}

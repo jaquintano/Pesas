@@ -38,7 +38,7 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--trabajo); 
 .arriba { display: flex; justify-content: space-between; color: var(--suave); font-size: max(14px, 3.6vh); }
 .barra { height: max(4px, 1.2vh); background: var(--linea); border-radius: 9px; overflow: hidden; }
 .barra i { display: block; height: 100%; background: var(--trabajo); width: 0; }
-.centro { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 3vw; overflow: hidden; min-height: 0; align-items: center; }
+.centro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: minmax(0, 1fr); gap: 3vw; overflow: hidden; margin-bottom: max(8px, 2vh); min-height: 0; align-items: center; }
 .datos { --e: 1; min-width: 0; } /* --e: escala que app.js reduce si el texto no cabe */
 .foto { display: flex; flex-direction: column; height: 100%; min-height: 0; border-radius: 10px; overflow: hidden; background: var(--panel); }
 .marco { position: relative; flex: 1; min-height: 0; overflow: hidden; }
@@ -49,7 +49,7 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--trabajo); 
 .foto span { flex: none; padding: 0.8vh 2vh; text-align: center; color: var(--descanso); font-size: max(13px, 3.4vh); }
 .foto .solo { color: var(--texto); display: grid; place-items: center; height: 100%; text-align: center; font-size: max(18px, 6vh); background: none; padding: 4vh; }
 #e-fase { color: var(--fase); font-weight: 700; font-size: calc(var(--e) * max(16px, 5vh)); line-height: 1.1; }
-#e-tiempo { color: var(--fase); font: 700 calc(var(--e) * min(30vh, 15vw))/.95 "Roboto Condensed", "sans-serif-condensed", "Bahnschrift", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#e-tiempo { color: var(--fase); font: 700 calc(var(--e) * min(23vh, 12vw))/.95 "Roboto Condensed", "sans-serif-condensed", "Bahnschrift", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 #e-nombre { font-size: calc(var(--e) * max(19px, 6.4vh)); line-height: 1.1; margin-top: 1vh; }
 #e-serie { color: var(--suave); font-size: calc(var(--e) * max(14px, 4vh)); }
 .paso { display: flex; align-items: center; gap: 12px; margin-top: 1vh; }
@@ -62,7 +62,7 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--trabajo); 
 @media (orientation: portrait) {
   .centro { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 1.5vh; }
   .arriba, #e-serie { font-size: 15px; } #e-fase { font-size: 18px; } #e-nombre { font-size: calc(var(--e) * 23px); } #e-trucos { font-size: max(12px, calc(var(--e) * 15px)); } .paso b { font-size: 20px; } .foto span { font-size: 14px; }
-  #e-tiempo { font-size: calc(var(--e) * min(16vh, 30vw)); }
+  #e-tiempo { font-size: calc(var(--e) * min(13vh, 25vw)); }
   .mandos { flex-wrap: wrap; } .mandos span { display: none; } .mandos button { flex: 1 1 30%; padding: 6px; }
 }
 /* Móviles bajos en horizontal: serie y peso en la misma línea y botones más finos */
@@ -72,6 +72,7 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--trabajo); 
   .datos .paso { gap: 6px; } .datos .paso button { width: 42px; min-height: 36px; }
   .mandos button { min-height: 40px; font-size: 14px; padding: 4px 12px; }
 }
+@media (orientation: landscape) and (max-width: 640px) { .mandos { gap: 6px; } .mandos span { display: none; } .mandos button { flex: 1 1 0; min-width: 0; font-size: 12px; padding: 2px 4px; } }
 dialog { background: var(--panel); color: var(--texto); border: 1px solid var(--linea); border-radius: 14px; max-width: 500px; width: calc(100% - 36px); padding: 22px; }
 dialog::backdrop { background: #000a; }
 #a-texto { margin: 10px 0 18px; }

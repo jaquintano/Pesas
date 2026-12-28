@@ -2,7 +2,7 @@
 
 App web instalable para entrenar en casa: propone sesiones según el material, las cronometra y se ve bien duplicada en una tele. Uso personal.
 
-Al cambiar cualquier archivo, sube el número de `CACHE` en `sw.js` para que el móvil reciba la nueva versión.
+Al cambiar cualquier archivo, sube el número de `version.js` para que el móvil reciba la nueva versión.
 
 ## Créditos
 - Fotos: [Free Exercise DB](https://github.com/yuhonas/free-exercise-db). Sus derechos no están aclarados; no las reutilices.
