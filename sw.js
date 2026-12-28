@@ -1,6 +1,6 @@
 // Guarda la app y todas las fotos al instalarse. Al cambiar algo, sube la versión.
 importScripts('ejercicios.js', 'frases.js', 'voz.js');
-const CACHE = 'pesas-9';
+const CACHE = 'pesas-10';
 const ARCHIVOS = ['./', 'index.html', 'estilos.css', 'ejercicios.js', 'sesion.js', 'musica.js', 'spotify.js', 'frases.js', 'voz.js', 'app.js', 'manifest.webmanifest', 'icono.svg',
   ...textosVoz().map(audioDe),
   ...new Set(EJERCICIOS.filter(e => e.f).flatMap(e => (e.fr || [0, 1]).map(n => `${FOTOS}${e.f}-${n}.jpg`)))];
@@ -11,4 +11,13 @@ self.addEventListener('activate', ev => ev.waitUntil(caches.keys()
 self.addEventListener('fetch', ev => {
   if (ev.request.method !== 'GET' || !ev.request.url.startsWith(self.location.origin)) return;
   ev.respondWith(caches.open(CACHE).then(c => c.match(ev.request, { ignoreSearch: true })).then(r => r || fetch(ev.request)));
+});
+// Otras apps de la misma dirección pueden borrar esta caché: al abrir, se repone lo que falte.
+self.addEventListener('message', ev => {
+  if (ev.data !== 'completar') return;
+  ev.waitUntil(caches.open(CACHE).then(async c => {
+    const hay = new Set((await c.keys()).map(r => r.url));
+    const faltan = ARCHIVOS.filter(u => !hay.has(new URL(u, self.location).href));
+    if (faltan.length) await c.addAll(faltan);
+  }).catch(() => {}));
 });

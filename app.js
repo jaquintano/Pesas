@@ -411,4 +411,5 @@ Spotify.volver().then(si => { if (si) { cfg.fuente = 'spotify'; guardarCfg(); an
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').then(r => {
   const nuevo = r.installing;
   if (!r.active && nuevo) nuevo.addEventListener('statechange', () => { if (nuevo.state === 'activated') anunciar('Todo guardado: ya puedes usar Pesas sin conexión.'); });
+  navigator.serviceWorker.ready.then(l => l.active.postMessage('completar'));
 }).catch(() => {});
