@@ -407,4 +407,8 @@ document.addEventListener('keydown', ev => {
 ir('inicio');
 Spotify.volver().then(si => { if (si) { cfg.fuente = 'spotify'; guardarCfg(); anunciar('Spotify conectado. Elige tus listas.'); ir('ajustes'); } })
   .catch(e => { anunciar((FALLOS[e.tipo] ?? 'No se pudo conectar con Spotify') + '.'); ir('ajustes'); });
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+// Avisa la primera vez que todo queda guardado en el móvil.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').then(r => {
+  const nuevo = r.installing;
+  if (!r.active && nuevo) nuevo.addEventListener('statechange', () => { if (nuevo.state === 'activated') anunciar('Todo guardado: ya puedes usar Pesas sin conexión.'); });
+}).catch(() => {});
