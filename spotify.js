@@ -74,16 +74,29 @@ const Spotify = (() => {
     return metodo === 'GET' ? r.json() : null;
   }
 
-  async function dispositivo() {
+  async function dispositivos() {
     const { devices = [] } = await llamar('GET', '/devices');
-    const libres = devices.filter(d => d.id && !d.is_restricted);
-    const d = libres.find(x => x.is_active) ?? libres.find(x => x.type === 'Smartphone') ?? libres[0];
-    if (!d) throw fallo('dispositivo');
-    return d.id;
+    return devices.filter(d => d.id && !d.is_restricted);
   }
+  // Spotify no dice cuál es "este" aparato: se usa el elegido en Ajustes o, si no hay, el único móvil.
+  // Nunca se manda la música a otro sitio por estar ya activo.
+  const TIPOS = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? ['Smartphone', 'Tablet'] : ['Computer'];
+  async function dispositivo() {
+    const libres = await dispositivos(), a = mem.get('altavoz');
+    if (a) {
+      const d = libres.find(x => x.id === a.id) ?? libres.find(x => x.name === a.n && x.type === a.tipo);
+      if (!d) throw fallo('dispositivo');
+      return d;
+    }
+    const aqui = libres.filter(x => TIPOS.includes(x.type));
+    if (!aqui.length) throw fallo('dispositivo');
+    if (aqui.length > 1) throw fallo('elegir');
+    return aqui[0];
+  }
+  const espera = ms => new Promise(ok => setTimeout(ok, ms));
 
   // "quiere" es lo último pedido; las órdenes van de una en una para que no se crucen.
-  let quiere = { lista: null, suena: false }, tiene = { lista: null, suena: false }, ocupado = false, avisar = () => {};
+  let quiere = { lista: null, suena: false }, tiene = { lista: null, suena: false }, ocupado = false, donde = null, avisar = () => {};
   async function poner(cambio) {
     quiere = { ...quiere, ...cambio };
     if (ocupado) return;
@@ -91,14 +104,21 @@ const Spotify = (() => {
     try {
       while (quiere.suena !== tiene.suena || (quiere.suena && quiere.lista !== tiene.lista)) {
         const meta = { ...quiere };
-        if (!meta.suena) { await llamar('PUT', '/pause'); tiene.suena = false; continue; }
-        const en = '?device_id=' + encodeURIComponent(await dispositivo());
+        if (!meta.suena) { await llamar('PUT', '/pause' + (donde ? '?device_id=' + encodeURIComponent(donde) : '')); tiene.suena = false; continue; }
+        const d = await dispositivo(), en = '?device_id=' + encodeURIComponent(d.id);
+        donde = d.id;
+        if (!d.is_active) await llamar('PUT', '', { device_ids: [d.id] }); // trae la música desde otro aparato
         if (meta.lista === tiene.lista) await llamar('PUT', '/play' + en);
         else {
           await llamar('PUT', '/play' + en, { context_uri: 'spotify:playlist:' + meta.lista });
           await llamar('PUT', '/shuffle' + en + '&state=true').catch(() => {});
         }
         tiene = meta;
+        if (!d.is_active) { // a veces Spotify sigue en el otro aparato: se comprueba y se insiste una vez
+          await espera(1500);
+          const otro = await dispositivos().then(l => l.some(x => x.is_active && x.id !== d.id)).catch(() => false);
+          if (otro && quiere.suena) await llamar('PUT', '', { device_ids: [d.id], play: true }).catch(() => {});
+        }
       }
     } catch (e) {
       const pausando = !quiere.suena, sonaba = tiene.suena;
@@ -108,9 +128,11 @@ const Spotify = (() => {
   }
 
   return {
-    conectar, volver, vuelta, sirveAqui, dispositivo,
+    conectar, volver, vuelta, sirveAqui, dispositivo, dispositivos,
+    get altavoz() { return mem.get('altavoz'); },
+    elegir(d) { mem.set('altavoz', d && { id: d.id, n: d.name, tipo: d.type }); },
     get conectado() { return !!mem.get('token'); },
-    desconectar() { mem.set('token', null); },
+    desconectar() { mem.set('token', null); mem.set('altavoz', null); },
     sonar: lista => poner({ lista, suena: true }),
     pausar: () => poner({ suena: false }),
     seguir: () => { if (quiere.lista) poner({ suena: true }); },

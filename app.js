@@ -53,7 +53,9 @@ function ajustesSpotify() {
   const grupo = (modo, titulo) => `<h2>${titulo}</h2><p class="nota">En cada sesión suena una de las marcadas.</p>
     <div class="opciones" style="margin-top:8px">${listasDe(modo).map(l => `<button data-lista="${esc(l.id)}" data-modo="${modo}" aria-pressed="${cfg.listas[modo].includes(l.id)}">${esc(l.n)}</button>`).join('')}</div>
     <div class="campo"><input id="s-${modo}" aria-label="Enlace de otra lista" placeholder="Pega el enlace de otra lista"><button data-anadir="${modo}">Añadir</button></div>`;
-  return grupo('fuerte', 'Listas para entrenar') + grupo('calma', 'Listas para pilates') +
+  const a = Spotify.altavoz;
+  return `<h2>Dónde suena</h2><ul class="lista"><li><div class="txt">${a ? esc(a.n) : 'Este móvil'}<br><span class="nota">${a ? 'Elegido por ti' : 'Automático: nunca en otro aparato de la casa'}</span></div><button data-hacer="altavoz">Cambiar</button></li></ul>` +
+    grupo('fuerte', 'Listas para entrenar') + grupo('calma', 'Listas para pilates') +
     '<p class="nota" style="margin-top:14px">El volumen se cambia en Spotify o con los botones del móvil.</p><div class="opciones" style="margin-top:10px"><button data-hacer="desconectar">Desconectar Spotify</button></div>';
 }
 
@@ -109,7 +111,7 @@ const VISTAS = {
   espalda: () => {
     const fuera = cfg.excluidos.map(ej).filter(Boolean);
     return `<h1>Mi espalda</h1><p class="nota">Esta app no sustituye a tu médico o fisio. Enséñale los ejercicios. Para si el dolor baja por la pierna; si pierdes fuerza, se te duerme la zona genital o tienes problemas para orinar, ve a urgencias.</p>
-    <h2>Estiramientos</h2><ul class="lista"><li><label><input type="checkbox" data-ajuste="evitarFlexion" ${cfg.evitarFlexion ? 'checked' : ''}>Evitar los que redondean la espalda (rodilla al pecho, postura del niño)</label></li></ul>
+    <h2>Estiramientos</h2><ul class="lista"><li><label><input type="checkbox" data-ajuste="evitarFlexion" ${cfg.evitarFlexion ? 'checked' : ''}>Evitar los que redondean la espalda (rodillas al pecho, postura del niño)</label></li></ul>
     <h2>Solo con el visto bueno de tu fisio</h2><ul class="lista">${EJERCICIOS.filter(e => e.consultar).map(e =>
       `<li>${miniatura(e)}<label><input type="checkbox" data-permitir="${e.id}" ${cfg.permitidos.includes(e.id) ? 'checked' : ''}><span>${e.n}<br><span class="nota">${e.consultar}</span></span></label></li>`).join('')}</ul>
     <h2>Ejercicios que te molestan</h2>${fuera.length ? `<ul class="lista">${fuera.map(e => `<li>${miniatura(e)}<div class="txt">${e.n}</div><button data-recuperar="${e.id}">Volver a incluir</button></li>`).join('')}</ul>`
@@ -157,6 +159,7 @@ document.addEventListener('click', ev => {
     if (!/^[0-9a-f]{32}$/i.test(c)) return anunciar('El Client ID son 32 letras y números. Cópialo del panel de Spotify.');
     cfg.clienteSpotify = c; guardarCfg(); return Spotify.conectar(c);
   }
+  if (d.hacer === 'altavoz') return elegirAltavoz();
   if (d.hacer === 'desconectar') { Spotify.desconectar(); return ir(vista, false); }
   if (d.volumen) {
     cfg.volumen = Math.min(100, Math.max(10, cfg.volumen + +d.volumen)); guardarCfg();
@@ -231,7 +234,7 @@ function pitido(hz = 880, seg = 0.12) {
 }
 const decir = (...textos) => { if (cfg.voz) Voz.decir(textos); };
 const FALLOS = {
-  red: 'No hay conexión con Spotify', sesion: 'Spotify pide que vuelvas a conectar tu cuenta en Ajustes', dispositivo: 'Spotify se ha cerrado',
+  red: 'No hay conexión con Spotify', sesion: 'Spotify pide que vuelvas a conectar tu cuenta en Ajustes', dispositivo: 'Spotify se ha cerrado', elegir: 'Hay varios móviles con tu Spotify: elige uno en Ajustes',
   permiso: 'Spotify no lo permite: hace falta Premium', denegado: 'No se dio permiso a Pesas en Spotify', estado: 'La conexión con Spotify no se completó; prueba otra vez',
 };
 const usaSpotify = () => cfg.musica && cfg.fuente === 'spotify' && Spotify.conectado;
@@ -244,13 +247,24 @@ Spotify.alFallar((tipo, sonaba) => {
   anunciar(`${FALLOS[tipo] ?? 'Spotify no responde'}. Suena la música de la app.`);
   if (E) { E.sinSpotify = true; if (E.corre) musicaDelPaso(); }
 });
+async function elegirAltavoz(alAcabar = () => ir(vista, false)) {
+  let lista;
+  try { lista = await Spotify.dispositivos(); } catch (e) { return anunciar((FALLOS[e.tipo] ?? 'Spotify no responde') + '.'); }
+  lista.sort((x, y) => (y.type === 'Smartphone') - (x.type === 'Smartphone')); // los móviles, primero
+  const poner = d => () => { Spotify.elegir(d); alAcabar(); };
+  avisar('¿Dónde debe sonar?', 'Si no ves tu móvil, abre Spotify en él y vuelve a intentarlo.',
+    [...lista.map(d => [d.name, poner(d)]), ['Automático: este móvil', poner(null)], ['Cancelar']]);
+}
 // Spotify tiene que estar abierto en el móvil para poder darle órdenes.
 async function comprobarSpotify() {
   if (!usaSpotify()) return true;
   try { await Spotify.dispositivo(); return true; } catch (e) {
+    if (e.tipo === 'elegir') { elegirAltavoz(() => comprobarSpotify().then(si => si && empezar())); return false; }
     if (e.tipo !== 'dispositivo') return true; // al empezar se avisará y sonará la música de la app
-    avisar('Abre Spotify', 'Ábrelo, pon cualquier canción y vuelve aquí. Después pulsa «Empezar» otra vez.', [
+    const a = Spotify.altavoz;
+    avisar(a ? `No encuentro «${a.n}»` : 'Abre Spotify en este móvil', 'Ábrelo, pon cualquier canción y vuelve aquí. Después pulsa «Empezar» otra vez y la música sonará donde toca.', [
       ['Abrir Spotify', () => open('https://open.spotify.com/playlist/' + (cfg.listas.calma[0] ?? LISTAS.calma[0].id), '_blank', 'noopener')],
+      ['Elegir dónde suena', () => elegirAltavoz()],
       ['Usar la música de la app', () => { empezar(); E.sinSpotify = true; Spotify.pausar(); musicaDelPaso(); }],
     ]);
     return false;

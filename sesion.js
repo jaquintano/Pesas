@@ -15,6 +15,8 @@ const TIEMPOS = { prep: 25, pilates: 50, cambio: 10 };
 // Tiempos de la dificultad elegida, con los cambios hechos a mano en Ajustes.
 const tiemposDe = (nivel, cfg) => ({ ...TIEMPOS, ...NIVELES[nivel], ...cfg.tiempos });
 
+const enBloque = (e, bloque) => e.b === bloque || e.tambien === bloque;
+
 function disponibles(cfg) {
   return EJERCICIOS.filter(e =>
     e.m.every(m => cfg.material[m]) &&
@@ -39,23 +41,32 @@ function costeEjercicio(nivel) {
 // Lista de bloques: { id, bloque, series, trabajo, descanso, prep, intervalos }
 function generarSesion({ minutos, objetivo, nivel }, cfg, historial = [], azar = Math.random) {
   const niv = tiemposDe(nivel, cfg), obj = OBJETIVOS[objetivo], pool = disponibles(cfg);
-  const pilates = (b, tope) => pool.filter(e => e.b === b).slice(0, tope)
-    .map(e => ({ id: e.id, bloque: b, series: 1, trabajo: niv.pilates, descanso: 0, prep: niv.cambio }));
-  const inicio = pilates('inicio', 6);
-  const final = pilates('final', minutos <= 20 ? 4 : 6);
+  // Primero lo que hace más tiempo que no se hace; el azar deshace empates.
+  const recientes = historial.slice(0, 4).map(s => s.ejercicios.map(x => x.id));
+  const antiguedad = id => { const i = recientes.findIndex(l => l.includes(id)); return i < 0 ? 99 : i; };
+  const porAntiguedad = lista => lista.map(e => ({ e, k: antiguedad(e.id) + azar() })).sort((a, b) => b.k - a.k).map(x => x.e);
+
+  // Elige "tope" ejercicios: los fijos, "cupo" de los preferidos y el resto de los demás.
+  const elegir = (lista, tope, fijo, prefiere, cupo) => {
+    const fijos = lista.filter(fijo), cola = porAntiguedad(lista.filter(e => !fijo(e)));
+    const si = cola.filter(prefiere), no = cola.filter(e => !prefiere(e));
+    const base = [...fijos, ...si.slice(0, cupo)], resto = [...no, ...si.slice(cupo)];
+    return [...base, ...resto.slice(0, Math.max(0, tope - base.length))].sort((a, b) => EJERCICIOS.indexOf(a) - EJERCICIOS.indexOf(b));
+  };
+  const pilates = (lista, bloque) => lista.map(e => ({ id: e.id, bloque, series: 1, trabajo: niv.pilates, descanso: 0, prep: niv.cambio }));
+  const inicio = pilates(elegir(pool.filter(e => e.b === 'inicio'), 6, e => e.id === 'respiracion', e => e.g === 'activar', 2), 'inicio');
+  const conRulo = e => e.m.includes('rulo'), topeFinal = minutos <= 20 ? 4 : 6;
+  const paraFinal = elegir(pool.filter(e => enBloque(e, 'final') && !inicio.some(b => b.id === e.id)), topeFinal, e => e.id === 'rulo-respirar', conRulo, topeFinal === 4 ? 2 : 3);
+  const final = pilates([...paraFinal.filter(conRulo), ...paraFinal.filter(e => !conRulo(e))], 'final');
   let resto = minutos * 60 - duracion(inicio) - duracion(final);
 
   const maquina = pool.filter(e => e.b === 'cardio')[0];
   let tCardio = maquina ? Math.round(resto * obj.cardio / 60) * 60 : 0;
   if (tCardio < 180) tCardio = 0;
 
-  // Primero lo que hace más tiempo que no se hace; el azar deshace empates.
-  const recientes = historial.slice(0, 4).map(s => s.ejercicios.map(x => x.id));
-  const antiguedad = id => { const i = recientes.findIndex(l => l.includes(id)); return i < 0 ? 99 : i; };
   const colas = {};
   for (const g of obj.grupos) {
-    colas[g] = pool.filter(e => e.b === 'principal' && e.g === g)
-      .map(e => ({ e, k: antiguedad(e.id) + azar() })).sort((a, b) => b.k - a.k).map(x => x.e);
+    colas[g] = porAntiguedad(pool.filter(e => e.b === 'principal' && e.g === g));
   }
   const coste = costeEjercicio(niv);
   const cuantos = Math.floor((resto - tCardio) / coste);
@@ -96,11 +107,12 @@ function pasosDe(bloques) {
 
 function duracion(bloques) { return pasosDe(bloques).reduce((t, p) => t + p.dur, 0); }
 
-// Otro ejercicio del mismo bloque y grupo que no esté ya en la sesión.
+// Otro ejercicio del mismo bloque que no esté ya en la sesión; en fuerza, mejor del mismo grupo.
 function alternativa(id, bloques, cfg, azar = Math.random) {
   const e = EJERCICIOS.find(x => x.id === id), usados = bloques.map(b => b.id);
-  const libres = disponibles(cfg).filter(x => x.id !== id && x.b === e.b && !usados.includes(x.id));
-  const mismos = libres.filter(x => x.g === e.g);
+  const bloque = bloques.find(b => b.id === id)?.bloque ?? e.b;
+  const libres = disponibles(cfg).filter(x => x.id !== id && enBloque(x, bloque) && !usados.includes(x.id));
+  const mismos = bloque === 'principal' ? libres.filter(x => x.g === e.g) : libres;
   const lista = mismos.length ? mismos : libres;
   return lista.length ? lista[Math.floor(azar() * lista.length)] : null;
 }

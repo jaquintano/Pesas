@@ -2,6 +2,7 @@
 // b: bloque (inicio, principal, cardio, final) · g: grupo muscular · m: material necesario
 // f: carpeta de la foto · fr: fotogramas que se alternan · lado: se cambia de lado a mitad
 // kg: peso inicial, max: tope sugerido · flex: redondea la espalda
+// tambien: otro bloque en el que puede salir
 // consultar: desactivado hasta que el usuario lo permita en "Mi espalda"
 const FOTOS = 'fotos/'; // Origen: github.com/yuhonas/free-exercise-db (derechos de las fotos sin aclarar: solo uso personal)
 
@@ -18,19 +19,38 @@ const MATERIAL = [
 const PESOS = [3, 5, 7.5, 10, 12.5];
 
 const EJERCICIOS = [
-  // Pilates de suelo para empezar (se hacen en este orden)
+  // Pilates de suelo para empezar: se eligen seis, variando, y se hacen en este orden.
+  // g: activar (trabajo suave) o movilidad (estirar y rotar)
   { id: 'respiracion', n: 'Respiración y pelvis', b: 'inicio', g: 'movilidad', m: ['esterilla'], f: 'Pelvic_Tilt_Into_Bridge', fr: [0],
     t: ['Boca arriba, rodillas dobladas', 'Al soltar el aire, acerca suavemente la zona lumbar al suelo', 'Movimiento muy pequeño, sin levantar la cadera'] },
-  { id: 'puente', n: 'Puente de glúteos', b: 'inicio', g: 'movilidad', m: ['esterilla'], f: 'Butt_Lift_Bridge',
+  { id: 'puente', n: 'Puente de glúteos', b: 'inicio', g: 'activar', m: ['esterilla'], f: 'Butt_Lift_Bridge',
     t: ['Aprieta los glúteos y sube la cadera', 'Para cuando hombros, cadera y rodillas estén en línea', 'No arquees la espalda arriba'] },
+  { id: 'puente-marcha', n: 'Puente con marcha', b: 'inicio', g: 'activar', m: ['esterilla'], f: 'Single_Leg_Glute_Bridge', nota: 'Levanta un pie y luego el otro',
+    t: ['Sube la cadera y quédate arriba', 'Despega un pie, apóyalo y cambia', 'La cadera no se cae ni se gira'] },
   { id: 'gato', n: 'Gato-vaca suave', b: 'inicio', g: 'movilidad', m: ['esterilla'], f: 'Cat_Stretch',
     t: ['Recorrido corto, sin llegar al límite', 'Muévete al ritmo de la respiración', 'Menos recorrido que en la foto'] },
-  { id: 'perro-pajaro', n: 'Perro-pájaro', b: 'inicio', g: 'movilidad', m: ['esterilla'], f: 'Rear_Leg_Raises', nota: 'Añade el brazo contrario',
+  { id: 'perro-pajaro', n: 'Perro-pájaro', b: 'inicio', g: 'activar', m: ['esterilla'], f: 'Rear_Leg_Raises', nota: 'Añade el brazo contrario',
     t: ['Estira una pierna y el brazo contrario', 'Aguanta 3 segundos y alterna', 'La cadera no se gira ni se hunde'] },
-  { id: 'dead-bug', n: 'Dead bug', b: 'inicio', g: 'movilidad', m: ['esterilla'], f: 'Dead_Bug', nota: 'Sin barra: brazos hacia el techo',
+  { id: 'dead-bug', n: 'Dead bug', b: 'inicio', g: 'activar', m: ['esterilla'], f: 'Dead_Bug', nota: 'Sin barra: brazos hacia el techo',
     t: ['Alarga una pierna y vuelve; alterna', 'La zona lumbar no se despega del suelo', 'Si se despega, baja menos la pierna'] },
   { id: 'flexor', n: 'Estiramiento de cadera', b: 'inicio', g: 'movilidad', m: ['esterilla'], f: 'Kneeling_Hip_Flexor', lado: true,
     t: ['Una rodilla en el suelo, la otra delante', 'Aprieta el glúteo de atrás y avanza un poco', 'Tronco recto, sin arquear la espalda'] },
+  { id: 'rodillas-lado', n: 'Rodillas de lado a lado', b: 'inicio', g: 'movilidad', m: ['esterilla'], f: 'Pelvic_Tilt_Into_Bridge', fr: [0], nota: 'Deja caer las rodillas a los lados',
+    t: ['Boca arriba, brazos en cruz, rodillas juntas', 'Llévalas despacio a un lado y al otro', 'Recorrido corto, hombros en el suelo'] },
+  { id: 'rotacion-suelo', n: 'Rotación de espalda en el suelo', b: 'inicio', tambien: 'final', g: 'movilidad', m: ['esterilla'], f: 'Knee_Across_The_Body', lado: true,
+    t: ['Cruza una rodilla hacia el lado contrario', 'El hombro no se despega del suelo', 'Acompaña con la mano, sin empujar'] },
+  { id: 'piramidal', n: 'Estiramiento del piramidal', b: 'inicio', tambien: 'final', g: 'movilidad', m: ['esterilla'], f: 'Ankle_On_The_Knee', lado: true,
+    t: ['Tobillo sobre la rodilla contraria', 'Acerca el muslo hasta notar el glúteo', 'Si baja dolor u hormigueo por la pierna, para'] },
+  { id: 'costado', n: 'Estirar el costado', b: 'inicio', tambien: 'final', g: 'movilidad', m: ['esterilla'], f: 'Side-Lying_Floor_Stretch', lado: true,
+    t: ['Túmbate de lado, rodilla de abajo doblada', 'Alarga el brazo de arriba por encima de la cabeza', 'Respira hacia las costillas'] },
+  { id: 'rodillas-pecho', n: 'Rodillas al pecho', b: 'inicio', tambien: 'final', g: 'movilidad', m: ['esterilla'], f: 'Hug_Knees_To_Chest', fr: [1], flex: true,
+    t: ['Abraza las dos rodillas', 'Acércalas despacio, sin tirones', 'Respira y relaja la zona lumbar'] },
+  { id: 'pierna-cruzada', n: 'Rotación con la pierna larga', b: 'inicio', g: 'movilidad', m: ['esterilla'], f: 'Windmills', lado: true, consultar: 'Rotación amplia que tira también del nervio ciático',
+    t: ['Boca arriba, brazos en cruz', 'Cruza una pierna despacio hacia el otro lado', 'Llega solo hasta donde sea cómodo'] },
+  { id: 'cobra', n: 'Cobra suave', b: 'inicio', g: 'movilidad', m: ['esterilla'], f: 'Lower_Back_Curl', nota: 'Apóyate en los antebrazos', consultar: 'Arquea la zona lumbar',
+    t: ['Boca abajo, codos bajo los hombros', 'Sube el pecho empujando con los brazos', 'La cadera sigue en el suelo'] },
+  { id: 'nadador', n: 'Nadador', b: 'inicio', g: 'activar', m: ['esterilla'], f: 'Superman', nota: 'Alterna brazo y pierna, sin subir tanto', consultar: 'Arquea la zona lumbar',
+    t: ['Boca abajo, brazos estirados', 'Sube un poco un brazo y la pierna contraria', 'Abdomen firme y cuello largo'] },
 
   // Pecho y empuje
   { id: 'press-rulo', n: 'Press de pecho en el rulo', b: 'principal', g: 'empuje', m: ['mancuernas', 'rulo'], f: 'Dumbbell_Bench_Press', kg: 10, max: 12.5, nota: 'Hazlo tumbado a lo largo del rulo',
