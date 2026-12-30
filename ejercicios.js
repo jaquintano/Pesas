@@ -3,7 +3,7 @@
 // v: vídeo de paisaje, en vez de foto · f: carpeta de la foto · fr: fotogramas que se alternan · lado: se cambia de lado a mitad
 // kg: peso inicial, max: tope sugerido · flex: redondea la espalda
 // tambien: otro bloque en el que puede salir
-// favorito: pedido por el usuario; al empezar salen al menos dos en cada sesión
+// favorito: pedido por el usuario; al empezar salen al menos dos en cada sesión, y al terminar, uno sobre el rulo
 // consultar: desactivado hasta que el usuario lo permita en "Mi espalda"
 const FOTOS = 'fotos/'; // Origen: github.com/yuhonas/free-exercise-db (derechos de las fotos sin aclarar: solo uso personal)
 const VIDEOS = 'videos/'; // De Pexels, montados y sin sonido. Cada .mp4 tiene un .jpg con su imagen fija
@@ -129,6 +129,12 @@ const EJERCICIOS = [
     t: ['Túmbate a lo largo del rulo', 'Cabeza y pelvis apoyadas, rodillas dobladas', 'Suelta el aire despacio y relaja los hombros'] },
   { id: 'rulo-pecho', n: 'Abrir el pecho en el rulo', b: 'final', g: 'estirar', m: ['rulo'], f: 'Dynamic_Chest_Stretch', nota: 'Hazlo tumbado a lo largo del rulo',
     t: ['Abre los brazos en cruz', 'Deja que el peso los baje', 'Costillas y zona lumbar relajadas'] },
+  { id: 'rulo-escapulas', favorito: true, n: 'Escápulas sobre el rulo', b: 'final', g: 'estirar', m: ['rulo'], f: 'Dynamic_Chest_Stretch', fr: [0], nota: 'Tumbado a lo largo del rulo, brazos hacia el techo',
+    t: ['Codos estirados todo el tiempo', 'Sube los hombros hacia el techo', 'Bájalos despacio hasta abrazar el rulo con las escápulas'] },
+  { id: 'rulo-tijera', favorito: true, n: 'Tijera sobre el rulo', b: 'final', g: 'estirar', m: ['rulo'], f: 'Scissor_Kick', nota: 'Tumbado a lo largo del rulo, con las piernas más altas que en la foto',
+    t: ['Manos en el suelo para no caerte', 'Piernas hacia el techo: cruza una y otra, despacio y corto', 'Si notas la zona lumbar, dobla las rodillas'] },
+  { id: 'rulo-circulos', favorito: true, n: 'Círculos de brazos sobre el rulo', b: 'final', g: 'estirar', m: ['rulo'], f: 'Arm_Circles', nota: 'Hazlo tumbado a lo largo del rulo',
+    t: ['Brazos por encima de la cabeza, a los lados y a las caderas', 'Círculos grandes y lentos, y cambia de sentido', 'Costillas abajo, sin arquear la espalda'] },
   { id: 'rulo-dorsal', n: 'Parte alta de la espalda', b: 'final', g: 'estirar', m: ['rulo', 'esterilla'], f: 'Rhomboids-SMR',
     t: ['Rulo atravesado a la altura de los omóplatos', 'Rueda poco y despacio', 'Nunca sobre la zona lumbar'] },
   { id: 'rulo-gluteo', n: 'Glúteo en el rulo', b: 'final', g: 'estirar', m: ['rulo', 'esterilla'], f: 'Piriformis-SMR', lado: true,

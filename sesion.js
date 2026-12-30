@@ -85,7 +85,9 @@ function generarSesion({ minutos, objetivo, nivel }, cfg, historial = [], azar =
   const turno = ['activar', 'movilidad'].map(g => porAntiguedad(suelo.filter(e => e.favorito && e.g === g), 'inicio')[0]?.id);
   const inicio = pilates(elegir(suelo, 6, e => e.id === 'respiracion' || turno.includes(e.id), e => e.g === 'activar', 1), 'inicio');
   const conRulo = e => e.m.includes('rulo'), topeFinal = minutos <= 20 ? 4 : 6;
-  const paraFinal = elegir(pool.filter(e => enBloque(e, 'final') && !inicio.some(b => b.id === e.id)), topeFinal, e => e.id === 'rulo-respirar', conRulo, topeFinal === 4 ? 2 : 3);
+  // Al terminar, casi todo sobre el rulo y siempre uno de los favoritos (escápulas, tijera, círculos), por turnos.
+  const turnoFinal = porAntiguedad(pool.filter(e => e.b === 'final' && e.favorito), 'final')[0]?.id;
+  const paraFinal = elegir(pool.filter(e => enBloque(e, 'final') && !inicio.some(b => b.id === e.id)), topeFinal, e => e.id === 'rulo-respirar' || e.id === turnoFinal, conRulo, topeFinal - 3);
   const final = pilates([...paraFinal.filter(conRulo), ...paraFinal.filter(e => !conRulo(e))], 'final');
   let resto = minutos * 60 - duracion(inicio) - duracion(final);
 
